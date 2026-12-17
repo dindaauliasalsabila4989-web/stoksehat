@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>StokSehat – Prototipe Pemantauan Stok &amp; Kedaluwarsa Obat Apotek</title>
+<meta name="claude:search" content="Prototipe aplikasi web untuk apotek: memantau stok obat per batch, tanggal kedaluwarsa, stok kritis, dan pengeluaran otomatis dengan metode FEFO. Pengguna dapat mencatat penerimaan, mengeluarkan obat, dan melihat kartu stok serta indikator kinerja. Tampilan dasbor dengan tabel dan kartu ringkasan; semua data adalah data dummy untuk tugas kuliah farmasi.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f8f7;--sf:#fff;--tx:#14211c;--mu:#5b6b64;--bd:#dbe3df;--ac:#0f766e;--ac2:#e3f3f1;--rd:#b42318;--rdb:#fde8e6;--yl:#8a5a00;--ylb:#fff3d6;--gn:#166534;--gnb:#dcf5e4}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1714;--sf:#17221e;--tx:#e6efeb;--mu:#9bb0a7;--bd:#2a3a34;--ac:#4fd1c5;--ac2:#173a36;--rd:#ff8a80;--rdb:#3b1d1a;--yl:#ffd166;--ylb:#3a2f12;--gn:#7ee2a0;--gnb:#173a26}}
+:root[data-theme="dark"]{--bg:#0f1714;--sf:#17221e;--tx:#e6efeb;--mu:#9bb0a7;--bd:#2a3a34;--ac:#4fd1c5;--ac2:#173a36;--rd:#ff8a80;--rdb:#3b1d1a;--yl:#ffd166;--ylb:#3a2f12;--gn:#7ee2a0;--gnb:#173a26}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:16px 16px 8px;max-width:1000px;margin:auto}
+h1{margin:0;font-size:20px}h1 span{color:var(--ac)}
+.sub{color:var(--mu);font-size:13px;margin-top:2px}
+.dummy{display:inline-block;background:var(--ylb);color:var(--yl);border-radius:6px;padding:2px 8px;font-size:12px;margin-top:6px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;max-width:1000px;margin:auto}
+nav button{flex:none;border:1px solid var(--bd);background:var(--sf);color:var(--tx);padding:8px 14px;border-radius:999px;font:inherit;cursor:pointer}
+nav button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+@media (prefers-color-scheme:dark){nav button.on{color:#06201c}}
+main{max-width:1000px;margin:auto;padding:8px 16px 40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:14px}
+.k{font-size:26px;font-weight:700}.l{color:var(--mu);font-size:13px}
+h2{font-size:16px;margin:18px 0 8px}
+.w{overflow-x:auto}table{width:100%;border-collapse:collapse;background:var(--sf);border:1px solid var(--bd);border-radius:12px;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--mu);font-weight:600;font-size:12px}
+.b{border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600}
+.r{background:var(--rdb);color:var(--rd)}.y{background:var(--ylb);color:var(--yl)}.g{background:var(--gnb);color:var(--gn)}
+label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
+input,select{width:100%;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--sf);color:var(--tx);font:inherit}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.btn{margin-top:14px;background:var(--ac);color:#fff;border:0;padding:10px 18px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+@media (prefers-color-scheme:dark){.btn{color:#06201c}}
+.note{background:var(--ac2);border-radius:10px;padding:10px 12px;margin-top:12px;font-size:14px}
+.sec{display:none}.sec.on{display:block}
+small{color:var(--mu)}
+</style>
+</head>
+<body>
+<header>
+<h1>Stok<span>Sehat</span> · Apotek Sehat Sentosa</h1>
+<div class="sub">Prototipe pemantauan stok, kedaluwarsa, dan pengeluaran FEFO</div>
+<span class="dummy">Seluruh data adalah data dummy. Bukan untuk keputusan klinis; keputusan tetap pada apoteker.</span>
+<div class="sub" style="margin-top:6px">Data yang Anda input tersimpan di peramban perangkat ini dan tetap ada setelah di-refresh. <a href="#" onclick="resetData();return false">Reset ke data dummy</a></div>
+</header>
+<nav id="nav"></nav>
+<main>
+<section class="sec" id="s0"></section>
+<section class="sec" id="s1"></section>
+<section class="sec" id="s2">
+<div class="card"><b>Penerimaan barang (Apoteker/TTK)</b>
+<div class="row">
+<div><label>Nama obat</label><select id="rObat"></select></div>
+<div><label>No. batch</label><input id="rBatch" placeholder="mis. B2601"></div>
+<div><label>Tanggal kedaluwarsa</label><input id="rEd" type="date"></div>
+<div><label>Jumlah diterima</label><input id="rQty" type="number" min="1" value="50"></div>
+</div>
+<button class="btn" onclick="terima()">Simpan penerimaan</button><div id="rMsg"></div></div>
+<div class="card" style="margin-top:12px"><b>Tambah obat baru</b>
+<div class="row">
+<div><label>Nama obat</label><input id="nNama" placeholder="mis. Ibuprofen 400 mg tab"></div>
+<div><label>Satuan</label><input id="nSat" placeholder="tab / kaps / btl"></div>
+<div><label>Titik pemesanan</label><input id="nRop" type="number" min="0" value="30"></div>
+</div>
+<button class="btn" onclick="tambahObat()">Tambah obat</button><div id="nMsg"></div></div>
+</section>
+<section class="sec" id="s3">
+<div class="card"><b>Pengeluaran obat (FEFO otomatis)</b>
+<div class="row">
+<div><label>Nama obat</label><select id="kObat"></select></div>
+<div><label>Jumlah keluar</label><input id="kQty" type="number" min="1" value="10"></div>
+</div>
+<button class="btn" onclick="keluar()">Proses pengeluaran</button><div id="kMsg"></div></div>
+<p><small>Sistem mengambil dari batch dengan tanggal kedaluwarsa terdekat yang belum kedaluwarsa. Batch kedaluwarsa tidak pernah dialokasikan.</small></p>
+</section>
+<section class="sec" id="s4"></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const T0=new Date();T0.setHours(0,0,0,0);
+const iso=d=>d.toISOString().slice(0,10);
+const plus=n=>{const d=new Date(T0);d.setDate(d.getDate()+n);return iso(d)};
+const days=s=>Math.round((new Date(s+'T00:00:00')-T0)/864e5);
+let items={'Amoksisilin 500 mg kaps':{rop:60,sat:'kaps'},'Parasetamol 500 mg tab':{rop:150,sat:'tab'},'Amlodipin 5 mg tab':{rop:80,sat:'tab'},'Metformin 500 mg tab':{rop:80,sat:'tab'},'Setirizin 10 mg tab':{rop:40,sat:'tab'},'Omeprazol 20 mg kaps':{rop:50,sat:'kaps'},'Antasida DOEN sirup':{rop:15,sat:'btl'}};
+let batches=[
+{o:'Amoksisilin 500 mg kaps',b:'AMX-2401',e:plus(-12),q:30},
+{o:'Amoksisilin 500 mg kaps',b:'AMX-2507',e:plus(25),q:40},
+{o:'Amoksisilin 500 mg kaps',b:'AMX-2603',e:plus(400),q:100},
+{o:'Parasetamol 500 mg tab',b:'PCT-2505',e:plus(70),q:120},
+{o:'Parasetamol 500 mg tab',b:'PCT-2610',e:plus(500),q:300},
+{o:'Amlodipin 5 mg tab',b:'AML-2509',e:plus(150),q:60},
+{o:'Amlodipin 5 mg tab',b:'AML-2611',e:plus(600),q:40},
+{o:'Metformin 500 mg tab',b:'MET-2508',e:plus(45),q:90},
+{o:'Metformin 500 mg tab',b:'MET-2612',e:plus(700),q:120},
+{o:'Setirizin 10 mg tab',b:'CTZ-2510',e:plus(200),q:25},
+{o:'Omeprazol 20 mg kaps',b:'OMP-2606',e:plus(320),q:100},
+{o:'Antasida DOEN sirup',b:'ANT-2504',e:plus(18),q:12}
+];
+let log=[{t:'Awal',j:'Saldo awal (dummy)',d:'-'}];
+const KEY='stoksehat:v1';
+function save(){try{localStorage.setItem(KEY,JSON.stringify({items,batches,log}))}catch(e){}}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(d&&d.items&&d.batches&&d.log){items=d.items;batches=d.batches;log=d.log}}}catch(e){}}
+function resetData(){if(!confirm('Hapus semua data tersimpan dan kembali ke data dummy?'))return;try{localStorage.removeItem(KEY)}catch(e){}location.reload()}
+load();
+let tab=0;
+const tabs=['Dasbor','Stok Batch','Penerimaan','Pengeluaran FEFO','Kartu Stok & KPI'];
+function st(e){const d=days(e);return d<0?['Kedaluwarsa','r']:d<=30?['≤30 hari','r']:d<=90?['≤90 hari','y']:['Aman','g']}
+const total=o=>batches.filter(x=>x.o===o&&days(x.e)>=0).reduce((a,x)=>a+x.q,0);
+function render(){
+$('nav').innerHTML=tabs.map((t,i)=>`<button class="${i===tab?'on':''}" onclick="tab=${i};render()">${t}</button>`).join('');
+document.querySelectorAll('.sec').forEach((s,i)=>s.classList.toggle('on',i===tab));
+const exp=batches.filter(x=>days(x.e)<0&&x.q>0),near=batches.filter(x=>days(x.e)>=0&&days(x.e)<=90&&x.q>0);
+const crit=Object.keys(items).filter(o=>total(o)<=items[o].rop);
+const nilaiExp=exp.reduce((a,x)=>a+x.q,0);
+$('s0').innerHTML=`<div class="grid">
+<div class="card"><div class="k">${batches.filter(x=>x.q>0).length}</div><div class="l">Batch aktif</div></div>
+<div class="card"><div class="k" style="color:var(--rd)">${exp.length}</div><div class="l">Batch kedaluwarsa (karantina)</div></div>
+<div class="card"><div class="k" style="color:var(--yl)">${near.length}</div><div class="l">Batch ≤90 hari ED</div></div>
+<div class="card"><div class="k">${crit.length}</div><div class="l">Obat di bawah titik pemesanan</div></div></div>
+<h2>Peringatan kedaluwarsa</h2><div class="w"><table><tr><th>Obat</th><th>Batch</th><th>ED</th><th>Sisa hari</th><th>Qty</th><th>Status</th></tr>
+${[...exp,...near].sort((a,b)=>a.e<b.e?-1:1).map(x=>{const s=st(x.e);return`<tr><td>${esc(x.o)}</td><td>${esc(x.b)}</td><td>${x.e}</td><td>${days(x.e)}</td><td>${x.q}</td><td><span class="b ${s[1]}">${s[0]}</span></td></tr>`}).join('')||'<tr><td colspan=6>Tidak ada peringatan.</td></tr>'}</table></div>
+<h2>Stok kritis</h2><div class="w"><table><tr><th>Obat</th><th>Stok layak jual</th><th>Titik pesan</th><th>Rekomendasi</th></tr>
+${crit.map(o=>`<tr><td>${esc(o)}</td><td>${total(o)} ${items[o].sat}</td><td>${items[o].rop}</td><td><span class="b y">Ajukan pengadaan</span></td></tr>`).join('')||'<tr><td colspan=4>Semua stok di atas titik pesan.</td></tr>'}</table></div>
+${nilaiExp?`<div class="note">Ada ${nilaiExp} unit kedaluwarsa menunggu pemusnahan sesuai prosedur dan berita acara apoteker.</div>`:''}`;
+$('s1').innerHTML=`<div class="w"><table><tr><th>Obat</th><th>Batch</th><th>ED</th><th>Qty</th><th>Status</th></tr>${[...batches].sort((a,b)=>a.o===b.o?(a.e<b.e?-1:1):(a.o<b.o?-1:1)).map(x=>{const s=st(x.e);return`<tr><td>${esc(x.o)}</td><td>${esc(x.b)}</td><td>${x.e}</td><td>${x.q}</td><td><span class="b ${s[1]}">${s[0]}</span></td></tr>`}).join('')}</table></div>`;
+const opt=Object.keys(items).map(o=>`<option>${esc(o)}</option>`).join('');
+const kr=$('rObat').value,kk=$('kObat').value;$('rObat').innerHTML=opt;$('kObat').innerHTML=opt;if(items[kr])$('rObat').value=kr;if(items[kk])$('kObat').value=kk;if(!$('rEd').value)$('rEd').value=plus(365);
+const keluarN=log.filter(l=>l.j.startsWith('Keluar')).length,terimaN=log.filter(l=>l.j.startsWith('Terima')).length;
+$('s4').innerHTML=`<div class="grid">
+<div class="card"><div class="k">${(100*(1-exp.reduce((a,x)=>a+x.q,0)/Math.max(1,batches.reduce((a,x)=>a+x.q,0)))).toFixed(1)}%</div><div class="l">Stok layak jual (tidak kedaluwarsa)</div></div>
+<div class="card"><div class="k">${keluarN}</div><div class="l">Transaksi keluar sesi ini</div></div>
+<div class="card"><div class="k">${terimaN}</div><div class="l">Penerimaan sesi ini</div></div></div>
+<h2>Kartu stok (log)</h2><div class="w"><table><tr><th>Waktu</th><th>Aktivitas</th><th>Rincian</th></tr>${log.slice().reverse().map(l=>`<tr><td>${esc(l.t)}</td><td>${esc(l.j)}</td><td>${esc(l.d)}</td></tr>`).join('')}</table></div>`;
+}
+const now=()=>new Date().toLocaleTimeString('id-ID');
+function terima(){
+const o=$('rObat').value,b=$('rBatch').value.trim(),e=$('rEd').value,q=parseInt($('rQty').value);
+if(!b||!e||!(q>0)){$('rMsg').innerHTML='<div class="note">Lengkapi no. batch, ED, dan jumlah.</div>';return}
+if(days(e)<0){$('rMsg').innerHTML='<div class="note">Ditolak: batch sudah kedaluwarsa. Hubungi pemasok.</div>';return}
+if(days(e)<=180){if(!confirm('ED kurang dari 6 bulan. Tetap terima?'))return}
+batches.push({o,b,e,q});log.push({t:now(),j:'Terima '+o,d:`Batch ${b}, ED ${e}, ${q} ${items[o].sat}`});
+$('rMsg').innerHTML='<div class="note">Penerimaan tersimpan permanen di perangkat ini.</div>';save();render()}
+function tambahObat(){
+const n=$('nNama').value.trim(),s=$('nSat').value.trim()||'unit',r=parseInt($('nRop').value)||0;
+if(!n){$('nMsg').innerHTML='<div class="note">Isi nama obat.</div>';return}
+if(items[n]){$('nMsg').innerHTML='<div class="note">Obat sudah ada.</div>';return}
+items[n]={rop:r,sat:s};log.push({t:now(),j:'Obat baru',d:n+' ('+s+', titik pesan '+r+')'});save();
+$('nNama').value='';$('nMsg').innerHTML='<div class="note">Obat ditambahkan. Pilih di menu Nama obat untuk mencatat penerimaan.</div>';render()}
+function keluar(){
+const o=$('kObat').value;let need=parseInt($('kQty').value);
+if(!(need>0)){return}
+const avail=total(o);
+if(need>avail){$('kMsg').innerHTML=`<div class="note">Stok layak jual hanya ${avail} ${items[o].sat}. Pengeluaran dibatalkan.</div>`;return}
+const take=[];
+batches.filter(x=>x.o===o&&x.q>0&&days(x.e)>=0).sort((a,b)=>a.e<b.e?-1:1).forEach(x=>{if(need>0){const n=Math.min(x.q,need);x.q-=n;need-=n;take.push(`${x.b} (ED ${x.e}) × ${n}`)}});
+log.push({t:now(),j:'Keluar '+o,d:take.join('; ')});
+$('kMsg').innerHTML=`<div class="note"><b>Alokasi FEFO:</b><br>${take.map(esc).join('<br>')}</div>`;save();render()}
+render();
+</script>
+</body>
+</html>
